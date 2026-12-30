@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.cache/
+
+# what your own project puts on the screen: copy the .example.json files
+ui/uses.json
+ui/screen.json

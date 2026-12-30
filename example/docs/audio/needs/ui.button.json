@@ -1,0 +1,25 @@
+{
+  "id": "ui.button",
+  "title": "A menu button is clicked",
+  "area": "ui",
+  "kind": "ui",
+  "moment": "on a click on a button",
+  "shape": "a short, soft click, under 0.2 s",
+  "where": [
+    "the menu"
+  ],
+  "hook": "your button code",
+  "now": {
+    "state": "silent",
+    "clips": []
+  },
+  "origin": [
+    {
+      "by": "owner",
+      "ref": "example"
+    }
+  ],
+  "status": "open",
+  "candidates": [],
+  "pick": null
+}

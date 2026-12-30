@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sound Picker</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <strong>Sound Picker</strong>
+  <span id="counts"></span>
+  <span class="grow"></span>
+  <label title="Play every clip at about the same loudness (from the catalog)"><input type="checkbox" id="normalize" checked> Even loudness</label>
+  <label title="Preview volume">Vol <input type="range" id="master" min="0" max="1.5" step="0.01" value="0.8"></label>
+  <button id="rebuild" title="Scan Assets/ again (new or changed clips)">Rescan clips</button>
+  <button id="copyPrompt" title="Copy the message that asks a chat to put the picks in the game">Copy the chat prompt</button>
+  <button id="help">Keys</button>
+</header>
+
+<main>
+  <section id="needsPane">
+    <div class="paneHead">
+      <span>Needs</span>
+      <select id="systemFilter" title="The system on the screen, or every sound need" hidden>
+        <option value="screen">This system</option>
+        <option value="all">All systems</option>
+      </select>
+      <select id="statusFilter">
+        <option value="todo">To pick (open)</option>
+        <option value="waiting">Picked, waiting for a chat</option>
+        <option value="all">All</option>
+      </select>
+      <button id="newNeed" title="Add a sound that is missing">+ New</button>
+    </div>
+    <div id="needsList" class="scroll"></div>
+  </section>
+
+  <section id="centre">
+    <div id="player">
+      <div id="nowPlaying">Nothing playing</div>
+      <canvas id="wave" height="70"></canvas>
+      <div id="playerBar">
+        <button id="playBtn">Play</button>
+        <label><input type="checkbox" id="loopPreview"> Loop</label>
+        <button id="loopBtn" title="Turn this clip into a seamless loop (M)">Make loop</button>
+        <button id="cleanBtn" title="Cut the good pieces out of this clip and lower its background noise (C)">Clean up</button>
+        <span id="clipInfo"></span>
+      </div>
+    </div>
+    <nav id="tabs">
+      <button data-tab="suggestions" class="active">Suggestions</button>
+      <button data-tab="library">Library</button>
+    </nav>
+    <div id="suggestions" class="tab active">
+      <div id="needCard"></div>
+      <details id="incoming" open>
+        <summary>Your downloads <span id="incomingCount"></span></summary>
+        <div id="incomingList"></div>
+        <div id="incomingFoot">
+          <span class="hint">Sounds you download show up here by themselves. You can also drop files anywhere on the page.</span>
+          <button id="browseFiles">Choose files…</button>
+          <input type="file" id="fileInput" accept=".wav,.mp3,.ogg" multiple hidden>
+        </div>
+      </details>
+      <div id="candList" class="clipList"></div>
+    </div>
+    <div id="library" class="tab">
+      <div id="filters">
+        <input id="search" type="search" placeholder='Search: words, -exclude, "a phrase"' autocomplete="off">
+        <select id="shape"><option value="">Any shape</option><option>one-shot</option><option>loop</option><option>long</option></select>
+        <input id="minS" type="number" min="0" step="0.1" placeholder="min s">
+        <input id="maxS" type="number" min="0" step="0.1" placeholder="max s">
+        <label><input type="checkbox" id="unused"> Unused</label>
+        <label><input type="checkbox" id="families"> One per family</label>
+        <label><input type="checkbox" id="starred"> Starred</label>
+        <span id="resultCount"></span>
+      </div>
+      <div id="libraryBody">
+        <div id="tree" class="scroll"></div>
+        <div id="libList" class="clipList scroll"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pickPane">
+    <div class="paneHead"><span>Pick</span></div>
+    <div id="pickBody" class="scroll"></div>
+  </section>
+</main>
+
+<dialog id="newNeedDialog">
+  <form method="dialog" id="newNeedForm">
+    <h3>A sound that is missing</h3>
+    <label>What is it <input name="title" required placeholder="Opening a crate"></label>
+    <label>Area <input name="area" required list="areas" placeholder="door"></label>
+    <datalist id="areas"></datalist>
+    <label>Kind
+      <select name="kind"><option>action</option><option>world</option><option>ambience</option><option>ui</option><option>footstep</option></select>
+    </label>
+    <label>Note <textarea name="note" rows="3" placeholder="Where you noticed it, what it should sound like"></textarea></label>
+    <div class="row"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">Add</button></div>
+  </form>
+</dialog>
+
+<dialog id="loopDialog" class="wide">
+  <h3>Make a loop <small id="loopClip"></small></h3>
+  <canvas id="loopWave" height="150" title="Drag the orange handles to move the start and the end"></canvas>
+  <div class="row loopRow">
+    <label>Start <input type="number" id="loopStart" min="0" step="0.01"> s</label>
+    <label>End <input type="number" id="loopEnd" min="0" step="0.01"> s</label>
+    <label title="How long the end blends into the start">Crossfade <input type="range" id="loopXfade" min="0.05" max="2" step="0.05"> <span id="loopXfadeVal"></span></label>
+    <span id="loopLen"></span>
+    <span id="loopGrade" class="badge"></span>
+  </div>
+  <div id="loopAdvice" class="hint"></div>
+  <div id="loopCands" class="row"></div>
+  <div class="row loopRow">
+    <button id="loopPlay" title="Space">Play loop</button>
+    <span class="grow"></span>
+    <label id="loopWithStartLabel"><input type="checkbox" id="loopWithStart" checked> Also save the start</label>
+    <label>Name <input id="loopName" placeholder="PanFry"></label>
+    <button id="loopSave" class="primary">Save loop</button>
+    <button id="loopSaveNext" class="primary" hidden title="Save this loop, then open the next clip of the same family"></button>
+    <button id="loopClose">Close</button>
+  </div>
+  <p class="hint">Saved into the game as Audio/Loops/&lt;Name&gt;_Loop.wav (with its recipe in docs/audio/loops/); it is added to the open need's pick. With <i>Also save the start</i>, the sound before the loop is saved as &lt;Name&gt;_Start-n and plays once before it. Each loop of one sound gets the next number (<Name>_Loop-1, -2...): they are variations the game picks among, and F adds them all.</p>
+</dialog>
+
+<dialog id="cleanDialog" class="wide">
+  <h3>Clean up <small id="cleanClip"></small></h3>
+  <canvas id="cleanWave" height="170" title="Click a piece to hear it. Drag its edges to adjust it. Drag over an empty part to make a new piece. The wheel zooms."></canvas>
+  <div class="loopRow">
+    <label title="Hear the piece as it is in the original"><button id="cleanBefore">▶ Before (B)</button></label>
+    <label title="Hear the piece exactly as it is saved"><button id="cleanAfter" class="primary">▶ After (Space)</button></label>
+    <button id="cleanWhole">▶ Whole clip</button>
+    <span id="cleanInfo" class="hint"></span>
+  </div>
+  <div id="cleanPieces"></div>
+  <div class="loopRow">
+    <label title="More: softer sounds also become pieces">Find softer sounds <input type="range" id="cleanDepth" min="10" max="65" step="1"> <span id="cleanDepthVal"></span></label>
+    <label title="Hits closer than this are one piece">Join hits closer than <input type="range" id="cleanJoin" min="0" max="1" step="0.02"> <span id="cleanJoinVal"></span></label>
+  </div>
+  <div class="loopRow">
+    <label title="Lowers a steady hiss or hum, learned from the quiet moments of this clip. Too much makes the sound watery">Lower the noise <input type="range" id="cleanNoise" min="0" max="1" step="0.05"> <span id="cleanNoiseVal"></span></label>
+    <label title="Removes the low rumble under this pitch">Cut the rumble <input type="range" id="cleanLow" min="0" max="400" step="10"> <span id="cleanLowVal"></span></label>
+    <label title="How softly each piece ends">Fade out <input type="range" id="cleanFade" min="0.005" max="0.5" step="0.005"> <span id="cleanFadeVal"></span></label>
+  </div>
+  <div id="cleanNote" class="hint"></div>
+  <div class="loopRow">
+    <span class="grow"></span>
+    <button id="cleanSave" class="primary"></button>
+    <button id="cleanSaveNext" class="primary" hidden></button>
+    <button id="cleanClose">Close</button>
+  </div>
+  <p class="hint">Each marked piece is saved as its own clip and goes into the pick of the open sound: several pieces are variations. The original is not changed; if it was in the pick, the pieces take its place.</p>
+</dialog>
+
+<dialog id="helpDialog">
+  <h3>Keys</h3>
+  <table>
+    <tr><td>↑ ↓</td><td>previous / next clip, played at once</td></tr>
+    <tr><td>Space</td><td>play / stop</td></tr>
+    <tr><td>← →</td><td>back / forward half a second</td></tr>
+    <tr><td>Enter</td><td>add the clip to the pick</td></tr>
+    <tr><td>F</td><td>add its whole family (all its variations)</td></tr>
+    <tr><td>S</td><td>star or unstar the clip</td></tr>
+    <tr><td>L</td><td>loop the preview</td></tr>
+    <tr><td>M</td><td>make a seamless loop of the clip</td></tr>
+    <tr><td>C</td><td>clean up: cut the good pieces out of the clip and lower its noise</td></tr>
+    <tr><td>A</td><td>hear what the game plays now for this need</td></tr>
+    <tr><td>Tab</td><td>switch Suggestions / Library</td></tr>
+    <tr><td>/</td><td>search the library</td></tr>
+    <tr><td>Ctrl+Enter</td><td>save the pick and go to the next need</td></tr>
+  </table>
+  <p>Click on the waveform to play from there.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+
+<div id="dropHint"><div>Drop to add to<br><b id="dropNeed"></b></div></div>
+<div id="toast"></div>
+<script src="app.js"></script>
+<script src="loop.js"></script>
+<script src="incoming.js"></script>
+<script src="clean-dsp.js"></script>
+<script src="clean.js"></script>
+</body>
+</html>

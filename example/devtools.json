@@ -1,0 +1,13 @@
+{
+  "unityProject": ".",
+  "sound": {
+    "port": 8794,
+    "needs": "docs/audio/needs",
+    "loopRecipes": "docs/audio/loops",
+    "gameAudio": "Assets/Game/Sound/Audio/",
+    "madeLoops": "Assets/Game/Sound/Audio/Loops/",
+    "usageRoot": "Assets",
+    "imports": "sounds",
+    "libraries": {}
+  }
+}

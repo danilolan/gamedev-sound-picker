@@ -1,0 +1,12 @@
+{
+  "ui.button": {
+    "group": "Menu",
+    "name": "Button",
+    "uses": [
+      {
+        "when": "A menu button is clicked",
+        "today": "silent"
+      }
+    ]
+  }
+}
